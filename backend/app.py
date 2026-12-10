@@ -128,23 +128,34 @@ def analyze():
 # ── FIR Generation Endpoint ──────────────────────────────────
 @app.route("/generate_fir", methods=["POST"])
 def generate_fir_endpoint():
-    import tempfile, os
+    import os
     from datetime import datetime
     from flask import send_file
-    from fir_generator import generate_fir
+    from generate_report import generate_report
 
-    data = request.get_json()
+    data = request.get_json() or {}
 
-    tmp = tempfile.NamedTemporaryFile(suffix=".pdf", delete=False)
-    tmp.close()
+    # Map the extension's payload onto the PDF builder's evidence format
+    offender = str(data.get("offender", "unknown_user")).lstrip("@")
+    flagged = [{
+        "username": offender,
+        "comment":  data.get("comment", ""),
+        "toxicity": float(data.get("toxicity_score", 0) or 0),
+    }]
 
-    generate_fir(data, output_path=tmp.name)
+    pdf_path = generate_report(
+        victim_name=data.get("victim_name") or data.get("victim_handle", "Unknown"),
+        email=data.get("victim_email", ""),
+        platform=data.get("platform", "Unknown"),
+        post_url=data.get("post_url", ""),
+        flagged_comments=flagged,
+    )
 
     victim   = data.get("victim_handle", "victim").lstrip("@")
     filename = f"FIR_{victim}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf"
 
     return send_file(
-        tmp.name,
+        os.path.abspath(pdf_path),
         mimetype="application/pdf",
         as_attachment=True,
         download_name=filename

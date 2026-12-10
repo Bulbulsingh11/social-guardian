@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 reports/
 .env
+# virtual environments (file or folder, any depth)
+venv
+.venv/

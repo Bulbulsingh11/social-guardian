@@ -1,251 +1,171 @@
-# 🛡️ Social Guardian — Cyber Harassment Detector
+# 🛡️ Social Guardian - Cyber Harassment Detector
 
-> AI-powered Chrome extension that detects abusive comments on social media and generates formal FIR complaint PDFs in one click.
+**A Chrome extension that spots abusive comments on social media with AI and helps victims prepare an FIR complaint.**
 
----
+![Chrome Extension](https://img.shields.io/badge/Chrome-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&logoColor=black)
+![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
+![Detoxify](https://img.shields.io/badge/AI-Detoxify-8A2BE2)
+![ReportLab](https://img.shields.io/badge/PDF-ReportLab-B71C1C)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-## 📸 What It Does
+<p align="center"><img src="extension/logo/logo-128.png" alt="Social Guardian logo" width="96"></p>
 
-1. **Scans** comments on Instagram, Twitter/X, YouTube, and Facebook in real time
-2. **Scores** each comment using an AI toxicity model (0–100%)
-3. **Highlights** toxic comments red directly on the page
-4. **Generates** a formal FIR (First Information Report) PDF complaint ready to submit to the police
+## About
 
----
+Victims of online harassment often struggle to collect evidence and turn it into a formal complaint. Social Guardian runs right where the abuse happens: it reads the comments on the page you are viewing, scores each one with the Detoxify toxicity model through a local Flask API, highlights the toxic ones, and builds a formal FIR (First Information Report) style complaint from the worst comment and your saved profile.
 
-## 🗂️ Project Structure
+*Built for a hackathon - Cyber Safety Track.*
 
-```
-social-guardian-extension/      ← Load this folder in Chrome
-├── manifest.json               ← Extension config (Manifest V3)
-├── foreground.js               ← Scrapes & highlights comments on page
-├── service-worker.js           ← Background service worker
-├── service-worker-utils.js     ← Service worker helpers
-├── popup/
-│   ├── popup.html              ← Extension popup UI
-│   ├── popup.css               ← Popup styles
-│   └── popup.js                ← Dashboard + Profile + FIR logic
-├── settings/
-│   ├── settings.html           ← Settings page UI
-│   └── settings.js             ← Settings save/load logic
-└── logo/
-    ├── logo-16.png
-    ├── logo-48.png
-    └── logo-128.png
+## Features
 
-backend/
-├── app.py                      ← Flask API server
-├── fir_generator.py            ← ReportLab PDF complaint generator
-└── requirements.txt            ← Python dependencies
-```
+- **Scan comments** on Instagram, Twitter/X, YouTube and Facebook automatically (on page load and every 10 seconds) or on demand with **Scan Now**
+- **AI toxicity scoring** (0-100%) with the Detoxify `original` model, including a category label (threat, insult, severe toxicity, obscene, identity-based harassment, general toxicity)
+- **On-page highlighting** of toxic comments (red for high, orange for medium) with a tooltip showing score and category
+- **Popup dashboard** showing counts of toxic and moderate comments, plus backend online/offline status
+- **Victim profile** (name, handle, email, platform, date of incident) stored locally in `chrome.storage.local`
+- **FIR complaint PDF** generation with ReportLab, citing relevant IT Act 2000 and IPC sections
+- **Settings page** for the extension
 
----
+### Toxicity score scale (popup)
 
-## ⚙️ Tech Stack
+| Score | Level | Meaning |
+|---|---|---|
+| 85% - 100% | HIGH | Threatening / severe abuse |
+| 60% - 84% | MEDIUM | Moderate harassment |
+| 0% - 59% | LOW | Likely safe |
+
+On the backend, a comment is flagged `is_toxic` when toxicity > 0.60, insult > 0.60 or threat > 0.50.
+
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Chrome Extension | Manifest V3, Vanilla JS |
-| Toxicity Detection | [Detoxify](https://github.com/unitaryai/detoxify) (AI model) |
-| Backend API | Python + Flask |
-| PDF Generation | ReportLab |
-| Storage | chrome.storage.local |
+| Chrome extension | Manifest V3, vanilla JavaScript, HTML/CSS |
+| Toxicity detection | [Detoxify](https://github.com/unitaryai/detoxify) |
+| Backend API | Python, Flask, Flask-CORS |
+| PDF generation | ReportLab |
+| Storage | `chrome.storage.local` |
 
----
+## How it works
 
-## 🚀 Setup & Installation
-
-### Step 1 — Backend
-
-```bash
-cd backend
-pip install -r requirements.txt
-python app.py
+```
+Social media page (Instagram / Twitter / YouTube / Facebook)
+        |
+        v
+foreground.js  - reads comments from the page DOM
+        |   POST /analyze
+        v
+Flask backend (backend/app.py) - Detoxify scores each comment 0.0 - 1.0
+        |
+        v
+Results stored in chrome.storage -> popup dashboard + red highlights
+        |   POST /generate_fir
+        v
+PDF complaint downloaded via chrome.downloads
 ```
 
-You should see:
-```
-Loading Detoxify model…
-Model ready.
-* Running on http://localhost:5000
-```
-
-> Keep this terminal open while using the extension.
-
-### Step 2 — Chrome Extension
-
-1. Open Chrome and go to `chrome://extensions`
-2. Toggle **Developer Mode** ON (top right)
-3. Click **Load Unpacked**
-4. Select the `social-guardian-extension` folder
-5. Click the 🧩 puzzle piece in Chrome toolbar → pin 📌 Social Guardian
-
----
-
-## 🖥️ How to Use
-
-### Fill Your Profile (first time)
-1. Click the 🛡️ shield icon in your toolbar
-2. Go to the **My Profile** tab
-3. Enter your name, social handle, email, platform, and date of incident
-4. Click **Save Profile**
-
-### Scan for Harassment
-1. Open Instagram, Twitter/X, YouTube, or Facebook
-2. Click the shield icon → click **Scan Now**
-3. Toxic comments get highlighted red on the page
-4. Dashboard shows count of toxic and moderate comments
-
-### Generate FIR PDF
-1. After scanning, click **Generate FIR Complaint PDF**
-2. PDF downloads automatically with all your details filled in
-3. Submit to your local Cyber Crime Cell or police station
-
----
-
-## 📊 Toxicity Score Scale
-
-| Score | Level | Badge | Meaning |
-|---|---|---|---|
-| 85% – 100% | HIGH | 🔴 Red | Threatening / severe abuse |
-| 60% – 84% | MEDIUM | 🟠 Orange | Moderate harassment |
-| 0% – 59% | LOW | 🟢 Green | Likely safe |
-
----
-
-## 📄 FIR PDF Contents
-
-The generated complaint PDF includes:
-
-- Complainant / victim details (from your Profile)
-- Accused / offender username and platform
-- Offensive comment (highlighted)
-- AI toxicity score and category
-- Incident description with relevant legal sections (IT Act, IPC)
-- Supporting evidence checklist
-- Formal prayer / request for investigation
-- Signature block
-
----
-
-## 🔌 API Endpoints
+### API endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/health` | Check if backend is running |
-| `POST` | `/analyze` | Analyze comments for toxicity |
-| `POST` | `/generate_fir` | Generate FIR PDF from evidence |
+| `GET` | `/health` | Check if the backend is running |
+| `POST` | `/analyze` | Analyze a list of comments for toxicity |
+| `POST` | `/generate_fir` | Generate an FIR PDF from evidence |
 
-### Example `/analyze` request
+Example `/analyze` request:
+
 ```json
 {
   "comments": ["You should die", "Great post!"],
   "platform": "Instagram",
-  "victim_handle": "@bulbul_singh"
+  "victim_handle": "@your_handle"
 }
 ```
 
-### Example `/analyze` response
-```json
-{
-  "results": [
-    {
-      "comment": "You should die",
-      "toxicity_score": 0.97,
-      "is_toxic": true,
-      "category": "Threat / Death Threat"
-    }
-  ]
-}
+Each result contains `comment`, `toxicity_score`, `is_toxic`, `category`, `offender` and `all_scores`. Results are sorted most toxic first, and the response also includes `total` and `toxic_count`.
+
+## Getting started
+
+### 1. Run the backend
+
+```bash
+git clone https://github.com/Bulbulsingh11/social-guardian.git
+cd social-guardian/backend
+pip install -r requirements.txt
+python app.py
 ```
 
----
+The API starts on `http://localhost:5000`. The first run downloads the Detoxify model, so it may take a minute. Keep this terminal open while using the extension.
 
-## 🛠️ Troubleshooting
+### 2. Load the Chrome extension
+
+1. Open Chrome and go to `chrome://extensions`
+2. Turn on **Developer mode** (top right)
+3. Click **Load unpacked** and select the `extension/` folder
+4. Pin Social Guardian from the puzzle-piece menu
+
+### 3. Use it
+
+1. Open the popup, go to **My Profile**, fill in your details and click **Save Profile**
+2. Open a post on Instagram, Twitter/X, YouTube or Facebook
+3. Comments are scanned automatically; click the shield icon and **Scan Now** to rescan. Toxic comments are highlighted on the page
+4. Click **Generate FIR Complaint PDF** to download the complaint
+
+## Project structure
+
+```
+social-guardian/
+├── extension/                 # Load this folder in Chrome
+│   ├── manifest.json          # Manifest V3 config
+│   ├── foreground.js          # Reads and highlights comments on the page
+│   ├── service-worker.js      # Handles PDF downloads
+│   ├── popup/                 # Dashboard, profile and FIR UI
+│   ├── settings/              # Settings page
+│   └── logo/                  # Extension icons
+├── backend/
+│   ├── app.py                 # Flask API (/health, /analyze, /generate_fir)
+│   ├── generate_report.py     # ReportLab legal complaint PDF builder
+│   └── requirements.txt
+└── requirements.txt
+```
+
+## Legal sections referenced in the complaint
+
+- IT Act 2000 - Section 66A and Section 67
+- IPC Sections 354D, 499/500, 503, 507 and 509
+
+The complaint PDF is a drafting aid, not legal advice. Check the current applicable law before filing.
+
+## Privacy
+
+- Profile data is stored **locally** on your device with `chrome.storage.local`
+- Comments are sent only to your local Flask backend (`localhost:5000`)
+
+## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Popup shows **offline** | Run `python app.py` in the backend folder |
-| Extension won't load | Make sure `manifest.json` is at the root of the selected folder |
-| `detoxify` install fails | Run `pip install detoxify --break-system-packages` |
-| Port 5000 already in use | Change `app.run(port=5000)` to another port in `app.py` |
-| Shield icon not visible | Click 🧩 puzzle piece in Chrome → pin Social Guardian |
-| Comments not detected | Instagram/Twitter update their CSS selectors often — check `foreground.js` |
+| Popup shows **offline** | Run `python app.py` in the `backend` folder |
+| Extension won't load | Select the `extension/` folder, which has `manifest.json` at its root |
+| Port 5000 already in use | Change `app.run(port=5000)` in `backend/app.py` (and `BACKEND` in `extension/popup/popup.js` and `extension/foreground.js`) |
+| Comments not detected | Platforms change their page markup often. Update `PLATFORM_SELECTORS` in `extension/foreground.js` |
 
----
+## Known issues
 
-## 🏗️ System Architecture
+- `backend/backend/app.py` is an older copy of `backend/app.py` and is not used.
 
-```
-Social Media Page
-(Instagram / Twitter / YouTube / Facebook)
-        ↓
-Chrome Extension — foreground.js
-(Scrapes comments from DOM)
-        ↓
-Flask Backend — app.py
-(Receives comments via POST /analyze)
-        ↓
-Detoxify AI Model
-(Scores each comment 0.0 – 1.0)
-        ↓
-Results stored in chrome.storage
-        ↓
-Popup Dashboard
-(Shows toxic / moderate counts)
-        ↓
-Generate FIR — fir_generator.py
-(ReportLab PDF complaint)
-        ↓
-Download PDF
-(Ready to submit to Cyber Crime Cell)
-```
+## Acknowledgements
 
----
+- [SimGus/chrome-extension-v3-starter](https://github.com/SimGus/chrome-extension-v3-starter) - extension boilerplate
+- [Detoxify](https://github.com/unitaryai/detoxify) - toxicity detection model
+- [ReportLab](https://www.reportlab.com/) - PDF generation
 
-## 📦 Dependencies
+## License
 
-### Python (backend/requirements.txt)
-```
-flask
-flask-cors
-detoxify
-reportlab
-torch
-transformers
-```
+This project is licensed under the [MIT License](LICENSE).
 
-### Chrome APIs used
-- `chrome.storage.local` — stores scan results and profile
-- `chrome.downloads` — triggers PDF download
-- `chrome.scripting` — injects content scripts
-- `chrome.tabs` — communicates with active tab
+## Author
 
----
-
-## ⚖️ Legal Sections Referenced in FIR
-
-- **Section 66A** — Information Technology Act, 2000 (online harassment)
-- **Section 507 IPC** — Criminal intimidation by anonymous communication
-- **Section 354D IPC** — Stalking
-- **Section 509 IPC** — Word, gesture or act intended to insult the modesty
-
----
-
-## 🔒 Privacy
-
-- All profile data is stored **locally** on your device using `chrome.storage.local`
-- No data is sent to any external server except your local Flask backend (`localhost:5000`)
-- The backend processes comments only during active scanning sessions
-
----
-
-## 👩‍💻 Built With
-
-- [SimGus/chrome-extension-v3-starter](https://github.com/SimGus/chrome-extension-v3-starter) — Extension boilerplate
-- [Detoxify](https://github.com/unitaryai/detoxify) — Toxicity detection model
-- [ReportLab](https://www.reportlab.com/) — PDF generation
-
----
-
-*Built for hackathon — Cyber Safety Track*
+**Bulbul Singh** - [@Bulbulsingh11](https://github.com/Bulbulsingh11)
